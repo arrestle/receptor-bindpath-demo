@@ -1,0 +1,44 @@
+version: '3'
+
+services:
+  execution-node:
+    build:
+      context: .
+      dockerfile: Dockerfile.execution-node
+    container_name: aap-execution-bindpath-test
+    hostname: execution-node-1
+    privileged: true
+    volumes:
+      # Mount receptor binary from host build
+      - ../receptor/receptor:/usr/local/bin/receptor:ro
+      # Mount receptor.conf for easy iteration (no rebuild needed)
+      - ./receptor.conf:/etc/receptor/receptor.conf:ro
+      # Mount for visibility (matches customer usage)
+      - bindpath-data:/awxjobs
+      # Expose control socket to host
+      - receptor-socket:/var/run/receptor
+    tmpfs:
+      # Mount /tmp with noexec to simulate customer environment
+      - /run
+      - /run/lock
+    ports:
+      - "27199:27199"
+    networks:
+      - receptor-mesh
+    healthcheck:
+      test: ["CMD", "receptor", "--version"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  bindpath-data:
+    driver: local
+  receptor-socket:
+    driver: local
+
+networks:
+  receptor-mesh:
+    driver: bridge
+
+

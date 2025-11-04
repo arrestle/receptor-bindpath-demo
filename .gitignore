@@ -1,0 +1,41 @@
+# Python venv
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Build artifacts
+receptor
+*.log
+
+# Temporary/scratch files (keep internal drafts here)
+tmp/
+scratch/
+
+# Temporary files
+*.txt
+!README*.txt
+*.sh.bak
+*.tmp
+
+# Internal files (don't commit)
+*.pdf
+*Case-*.txt
+AAP-*.txt
+*.rss
+research-internal.md.bak
+research.md
+
+# macOS
+.DS_Store
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Podman volumes (managed by podman-compose)
+.podman/
+

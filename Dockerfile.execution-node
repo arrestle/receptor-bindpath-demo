@@ -1,0 +1,68 @@
+# Dockerfile for AAP Execution Node with BindPath Testing
+# Based on UBI9 with systemd to test bindpath workaround
+
+FROM registry.access.redhat.com/ubi9/ubi-init:latest
+
+# Install required packages
+RUN dnf install -y \
+    python3 \
+    python3-pip \
+    podman \
+    rsync \
+    procps-ng \
+    && dnf clean all
+
+# Install ansible-core via pip (not available in UBI repos)
+RUN pip3 install --no-cache-dir ansible-core
+
+# Create awx user (matches AAP execution nodes)
+RUN useradd -m -u 1000 awx
+
+# Create directories (using /awxjobs to match customer patterns)
+RUN mkdir -p /var/lib/receptor \
+    /var/run/receptor \
+    /awxjobs \
+    /tmp/receptor-test
+
+# Set ownership
+RUN chown -R awx:awx /var/lib/receptor /var/run/receptor /awxjobs /tmp/receptor-test
+
+# Note: receptor binary is mounted at runtime via volume (see podman-compose.yml)
+
+# Install receptorctl (Python CLI tool)
+RUN pip3 install --no-cache-dir receptorctl && \
+    ln -s /usr/local/bin/receptorctl /usr/bin/receptorctl
+
+# Create receptor config directory (config file mounted at runtime via volume)
+RUN mkdir -p /etc/receptor && chown awx:awx /etc/receptor
+
+# Create systemd service with BindPath
+RUN cat > /etc/systemd/system/receptor.service << 'EOF'
+[Unit]
+Description=Receptor Test Service
+After=network.target
+
+[Service]
+Type=simple
+User=awx
+Group=awx
+WorkingDirectory=/var/lib/receptor
+ExecStart=/usr/local/bin/receptor -c /etc/receptor/receptor.conf
+Restart=on-failure
+# BindPath: Redirect /tmp to /awxjobs (matches customer pattern)
+BindPaths=/awxjobs:/tmp:rbind
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+# Enable receptor service
+RUN systemctl enable receptor.service
+
+# Expose receptor port
+EXPOSE 27199
+
+# Start systemd
+CMD ["/usr/sbin/init"]
+
+
